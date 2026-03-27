@@ -1,0 +1,2 @@
+## Installing things only in the build phase
+python3.12-pip [platform:rpm]

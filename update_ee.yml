@@ -1,0 +1,48 @@
+import os
+import requests
+import sys
+
+# Load variables from the environment (passed by GitLab CI)
+AAP_URL = os.environ.get('AAP_URL')
+AAP_TOKEN = os.environ.get('AAP_TOKEN')
+EE_NAME = os.environ.get('EE_NAME')
+NEW_IMAGE = os.environ.get('EE_IMAGE_NAME_WITH_TAG')
+INTERNAL_CA_PATH = os.environ.get('INTERNAL_CA_CERT')
+
+headers = {
+    'Authorization': f'Bearer {AAP_TOKEN}',
+    'Content-Type': 'application/json'
+}
+
+def update_execution_environment():
+    print(f"Searching AAP for Execution Environment: '{EE_NAME}'...")
+    
+    # Step 1: Look up the EE by name to get its internal ID
+    search_url = f"{AAP_URL}/api/controller/v2/execution_environments/?name={EE_NAME}"
+    
+    # Note: verify=False is used if your AAP has a self-signed cert. 
+    # Change to verify='/path/to/ca.crt' in production.
+    response = requests.get(search_url, headers=headers, verify=INTERNAL_CA_PATH)
+    response.raise_for_status()
+    
+    results = response.json().get('results', [])
+    if not results:
+        print(f"Error: Could not find an EE named '{EE_NAME}' in AAP.")
+        sys.exit(1)
+        
+    ee_id = results[0]['id']
+    print(f"Found EE ID: {ee_id}. Updating image to {NEW_IMAGE}...")
+    
+    # Step 2: Send a PATCH request to update the image field
+    patch_url = f"{AAP_URL}/api/controller/v2/execution_environments/{ee_id}/"
+    payload = {
+        "image": NEW_IMAGE
+    }
+    
+    patch_response = requests.patch(patch_url, headers=headers, json=payload, verify=INTERNAL_CA_PATH)
+    patch_response.raise_for_status()
+    
+    print("Successfully updated the Execution Environment in AAP!")
+
+if __name__ == "__main__":
+    update_execution_environment()

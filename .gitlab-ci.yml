@@ -1,0 +1,22 @@
+stages:
+  - generate-pipeline
+  - execute-builds
+
+create-dynamic-pipeline:
+  stage: generate-pipeline
+  image: python:3.11-slim
+  script:
+    - python generate_pipeline.py
+  artifacts:
+    paths:
+      - child-pipeline.yml
+
+trigger-dynamic-builds:
+  stage: execute-builds
+  variables:
+    PARENT_PIPELINE_SOURCE: $CI_PIPELINE_SOURCE
+  trigger:
+    include:
+      - artifact: child-pipeline.yml
+        job: create-dynamic-pipeline
+    strategy: depend
